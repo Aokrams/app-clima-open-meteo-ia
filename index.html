@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Clima Chile - Pronóstico de 5 Días</title>
+    <style>
+        /* ============================================================
+        ESTILOS GLOBALES - DISEÑO MODERNO Y RESPONSIVE
+        ==============================================================
+        Estos estilos crean una interfaz moderna, oscura y elegante
+        que se adapta a cualquier tamaño de pantalla (móvil, tablet, desktop)
+        */
+        
+        /* RESET Y CONFIGURACIÓN BASE */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;  /* El padding y border no afectan el ancho total */
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            /* Gradiente de fondo: morado oscuro a azul profundo */
+            min-height: 100vh;  /* Altura mínima = toda la pantalla */
+            padding: 20px;
+            color: #e0e0e0;  /* Texto gris claro para buen contraste */
+        }
+        
+        /* CONTENEDOR PRINCIPAL */
+        .container {
+            max-width: 1200px;  /* Ancho máximo en pantallas grandes */
+            margin: 0 auto;      /* Centrado horizontal */
+            animation: fadeIn 0.5s ease-in;  /* Animación de entrada */
+        }
+        
+        /* ANIMACIÓN DE ENTRADA */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* ENCABEZADO */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px 20px;
+            background: rgba(30, 30, 40, 0.6);
+            /* Fondo semitransparente */
+            backdrop-filter: blur(10px);  /* Efecto vidrio esmerilado */
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            /* Texto con gradiente */
+        }
+        
+        .header p {
+            color: #a0a0a0;
+            font-size: 1rem;
+        }
+        
+        /* TARJETA DE BÚSQUEDA */
+        .search-card {
+            background: #1e1e2e;  /* gray-900 equivalente */
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .search-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+        }
+        
+        /* GRUPO DE INPUT */
+        .input-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;  /* En móvil, los elementos se apilan */
+        }
+        
+        /* CAMPO DE TEXTO */
+        .search-input {
+            flex: 1;
+            min-width: 200px;
+            padding: 15px 20px;
+            font-size: 1rem;
+            background: #2a2a3a;
+            border: 2px solid #3a3a4a;
+            border-radius: 12px;
+            color: #e0e0e0;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: #323242;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .search-input::placeholder {
+            color: #6a6a7a;
+        }
+        
+        /* BOTÓN DE BÚSQUEDA */
+        .search-btn {
+            padding: 15px 30px;
+            font-size: 1rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: inherit;
+        }
+        
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .search-btn:active {
+            transform: translateY(0);
+        }
+        
+        /* INDICADOR DE CARGA */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            background: #1e1e2e;
+            border-radius: 20px;
+            margin: 20px 0;
+        }
+        
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid #3a3a4a;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        
+        /* MENSAJE DE ERROR */
+        .error-message {
+            background: rgba(220, 38, 38, 0.1);
+            border: 1px solid rgba(220, 38, 38, 0.3);
+            border-radius: 12px;
+            padding: 15px 20px;
+            color: #f87171;
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        /* TARJETA DE INFORMACIÓN DE CIUDAD */
+        .city-info {
+            background: linear-gradient(135deg, #1e1e2e 0%, #2a2a3a 100%);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(102, 126, 234, 0.3);
+        }
+        
+        .city-name {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #fff;
+        }
+        
+        .city-details {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            color: #a0a0a0;
+            margin-top: 10px;
+        }
+        
+        /* CONTENEDOR DE PRONÓSTICO - GRID RESPONSIVE */
+        .forecast-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            /* Auto ajuste: mínimo 280px por tarjeta */
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        /* TARJETA DE DÍA */
+        .forecast-card {
+            background: #1e1e2e;
+            border-radius: 16px;
+            padding: 20px;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .forecast-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(102, 126, 234, 0.3);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* Indicador de "HOY" */
+        .today-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+        
+        /* Día de la semana */
+        .day-name {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #fff;
+        }
+        
+        .date {
+            color: #a0a0a0;
+            font-size: 0.85rem;
+            margin-bottom: 15px;
+        }
+        
+        /* Temperatura */
+        .temp-range {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin: 15px 0;
+            padding: 10px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .temp-max {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #f87171;
+        }
+        
+        .temp-min {
+            font-size: 1.2rem;
+            color: #60a5fa;
+        }
+        
+        /* Información del clima */
+        .weather-desc {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 15px 0;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+        }
+        
+        .weather-emoji {
+            font-size: 2rem;
+        }
+        
+        /* Datos adicionales */
+        .weather-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            gap: 10px;
+        }
+        
+        .stat {
+            flex: 1;
+            text-align: center;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+        }
+        
+        .stat-label {
+            font-size: 0.7rem;
+            color: #a0a0a0;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+        
+        /* Consejos */
+        .tips {
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            text-align: center;
+        }
+        
+        /* FOOTER */
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: #6a6a7a;
+            font-size: 0.85rem;
+        }
+        
+        /* RESPONSIVE: Ajustes para móviles */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .search-card {
+                padding: 20px;
+            }
+            
+            .input-group {
+                flex-direction: column;
+            }
+            
+            .search-btn {
+                justify-content: center;
+            }
+            
+            .forecast-grid {
+                grid-template-columns: 1fr;
+                /* En móvil: una columna */
+            }
+            
+            .city-name {
+                font-size: 1.4rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- ENCABEZADO DE LA APLICACIÓN -->
+        <div class="header">
+            <h1>🌤️ Clima Chile</h1>
+            <p>Pronóstico del clima para los próximos 5 días | Zona horaria: America/Santiago</p>
+        </div>
+        
+        <!-- TARJETA DE BÚSQUEDA -->
+        <div class="search-card">
+            <div class="input-group">
+                <input type="text" id="cityInput" class="search-input" placeholder="Ej: Santiago, Valparaíso, Concepción, La Serena..." value="Santiago">
+                <button id="searchBtn" class="search-btn">
+                    <span>🔍</span> Buscar pronóstico
+                </button>
+            </div>
+            <p style="margin-top: 15px; font-size: 0.8rem; color: #6a6a7a;">
+                💡 Sugerencia: Prueba con ciudades chilenas como Santiago, Valparaíso, Concepción, La Serena, Viña del Mar, etc.
+            </p>
+        </div>
+        
+        <!-- CONTENEDOR DE RESULTADOS (se llena dinámicamente con JS) -->
+        <div id="resultsContainer"></div>
+        
+        <!-- FOOTER -->
+        <div class="footer">
+            <p>Datos proporcionados por Open-Meteo API | Pronóstico actualizado diariamente</p>
+        </div>
+    </div>
+    
+    <script>
+        // ============================================================
+        // APLICACIÓN CLIMÁTICA - CÓDIGO JAVASCRIPT COMPLETO
+        // ============================================================
+        // Esta aplicación permite buscar el pronóstico de 5 días
+        // para cualquier ciudad del mundo, con zona horaria de Chile
+        // ============================================================
+        
+        /**
+         * ============================================================
+         * FUNCIÓN 1: Obtener fechas en zona horaria de Chile
+         * ============================================================
+         * @param {number} diasSumar - Número de días a sumar
+         * @returns {string} Fecha en formato YYYY-MM-DD
+         */
+        function obtenerFechaChile(diasSumar) {
+            // Obtener fecha actual del sistema
+            const ahora = new Date();
+            // Convertir a zona horaria de Chile usando toLocaleString
+            const fechaChile = new Date(ahora.toLocaleString('en-US', { timeZone: 'America/Santiago' }));
+            // Sumar los días especificados
+            fechaChile.setDate(fechaChile.getDate() + diasSumar);
+            
+            // Formatear cada componente con 2 dígitos
+            const año = fechaChile.getFullYear();
+            const mes = String(fechaChile.getMonth() + 1).padStart(2, '0');
+            const dia = String(fechaChile.getDate()).padStart(2, '0');
+            
+            return `${año}-${mes}-${dia}`;
+        }
+        
+        /**
+         * ============================================================
+         * FUNCIÓN 2: Traducir código numérico a clima legible
+         * ============================================================
+         * @param {number} code - Código de clima de Open-Meteo
+         * @returns {string} Descripción del clima en español
+         */
+        function traducirCodigoClima(code) {
+            // Diccionario de códigos de clima (según documentación de Open-Meteo)
+            const codigosClima = {
+                0: "Despejado", 1: "Mayormente despejado", 2: "Parcialmente nublado",
+                3: "Nublado", 45: "Niebla", 48: "Niebla con escarcha",
+                51: "Llovizna ligera", 53: "Llovizna moderada", 55: "Llovizna intensa",
+                56: "Llovizna helada ligera", 57: "Llovizna helada intensa",
+                61: "Lluvia ligera", 63: "Lluvia moderada", 65: "Lluvia intensa",
+                66: "Lluvia helada ligera", 67: "Lluvia helada intensa",
+                71: "Nevada ligera", 73: "Nevada moderada", 75: "Nevada intensa",
+                77: "Granizos", 80: "Chaparrón ligero", 81: "Chaparrón moderado",
+                82: "Chaparrón violento", 85: "Chaparrones de nieve ligeros",
+                86: "Chaparrones de nieve intensos", 95: "Tormenta eléctrica",
+                96: "Tormenta con granizo ligero", 99: "Tormenta con granizo intenso"
+            };
+            return codigosClima[code] || "Clima desconocido";
+        }
+        
+        /**
+         * ============================================================
+         * FUNCIÓN 3: Obtener emoji según el código del clima
+         * ============================================================
+         * Función auxiliar para mostrar emojis representativos
+         * @param {number} code - Código de clima
+         * @returns {string} Emoji representativo
+         */
+        function obtenerEmojiClima(code) {
+            // Códigos de clima despejado o parcialmente nublado
+            if (code === 0 || code === 1) return "☀️";
+            if (code === 2) return "⛅";
+            if (code === 3) return "☁️";
+            if (code === 45 || code === 48) return "🌫️";
+            // Llovizna y lluvia
+            if (code >= 51 && code <= 67) return "🌧️";
+            // Lluvia helada
+            if (code === 66 || code === 67) return "❄️🌧️";
+            // Nieve
+            if (code >= 71 && code <= 77) return "❄️";
+            // Chaparrones
+            if (code >= 80 && code <= 82) return "🌦️";
+            // Tormentas
+            if (code >= 95 && code <= 99) return "⛈️";
+            return "🌤️";
+        }
+        
+        /**
+         * ============================================================
+         * FUNCIÓN 4: Obtener consejos según condiciones climáticas
+         * ============================================================
+         * @param {Object} dia - Objeto con datos del día
+         * @returns {string} Consejo personalizado
+         */
+        function obtenerConsejo(dia) {
+            if (dia.precipitacion.valor > 0) {
+                return "🌧️ Lleva paraguas - Se esperan precipitaciones";
+            }
+            if (dia.temperatura.max_valor > 30) {
+                return "🔥 Día caluroso - Mantente hidratado y usa protector solar";
+            }
+            if (dia.temperatura.min_valor < 10) {
+                return "🧥 Día frío - Abrígate bien antes de salir";
+            }
+            if (dia.clima.includes("Tormenta")) {
+                return "⚡ Precaución - Posibles tormentas eléctricas";
+            }
+            return "✨ Disfruta tu día";
+        }
+        
+        /**
+         * ============================================================
+         * FUNCIÓN 5: Obtener pronóstico de 5 días (PRINCIPAL)
+         * ============================================================
+         * @param {string} ciudad - Nombre de la ciudad
+         * @returns {Promise<Object>} Datos del pronóstico
+         */
+        async function obtenerPronosticoCincoDias(ciudad) {
+            // VALIDACIÓN de entrada
+            if (!ciudad || typeof ciudad !== 'string') {
+                throw new Error('Debes proporcionar un nombre de ciudad válido');
+            }
+            
+            const ciudadTrimmed = ciudad.trim();
+            if (ciudadTrimmed === '') {
+                throw new Error('El nombre de la ciudad no puede estar vacío');
+            }
+            
+            try {
+                // PASO 1: Geocoding - Convertir ciudad a coordenadas
+                const geoUrl = new URL('https://geocoding-api.open-meteo.com/v1/search');
+                geoUrl.searchParams.append('name', ciudadTrimmed);
+                geoUrl.searchParams.append('count', '1');
+                geoUrl.searchParams.append('language', 'es');
+                geoUrl.searchParams.append('format', 'json');
+                
+                const geoResponse = await fetch(geoUrl.toString(), {
+                    signal: AbortSignal.timeout(10000)
+                });
+                
+                if (!geoResponse.ok) {
+                    throw new Error(`Error en geolocalización (${geoResponse.status})`);
+                }
+                
+                const geoData = await geoResponse.json();
+                
+                if (!geoData.results?.length) {
+                    throw new Error(`No se encontró la ciudad "${ciudadTrimmed}"`);
+                }
+                
+                const { latitude, longitude, name, country, admin1 } = geoData.results[0];
+                const ubicacionCompleta = [name, admin1, country].filter(Boolean).join(', ');
+                
+                // PASO 2: Calcular fechas (hoy + 4 días = total 5 días)
+                const fechaInicio = obtenerFechaChile(0);  // Hoy
+                const fechaFin = obtenerFechaChile(4);     // 4 días después
+                
+                // PASO 3: Obtener pronóstico de la API
+                const pronosticoUrl = new URL('https://api.open-meteo.com/v1/forecast');
+                pronosticoUrl.searchParams.append('latitude', latitude.toString());
+                pronosticoUrl.searchParams.append('longitude', longitude.toString());
+                pronosticoUrl.searchParams.append('daily', 'weathercode,temperature_2m_max,temperature_2m_min,precipitation_sum,windspeed_10m_max');
+                pronosticoUrl.searchParams.append('timezone', 'America/Santiago');
+                pronosticoUrl.searchParams.append('start_date', fechaInicio);
+                pronosticoUrl.searchParams.append('end_date', fechaFin);
+                
+                const pronosticoResponse = await fetch(pronosticoUrl.toString(), {
+                    signal: AbortSignal.timeout(10000)
+                });
+                
+                if (!pronosticoResponse.ok) {
+                    throw new Error(`Error al obtener pronóstico (${pronosticoResponse.status})`);
+                }
+                
+                const pronosticoData = await pronosticoResponse.json();
+                
+                if (!pronosticoData.daily) {
+                    throw new Error('La API no devolvió datos válidos');
+                }
+                
+                // PASO 4: Procesar y formatear los datos recibidos
+                const { time, weathercode, temperature_2m_max, temperature_2m_min, precipitation_sum, windspeed_10m_max } = pronosticoData.daily;
+                
+                const diasPronostico = [];
+                const hoyChile = fechaInicio;
+                
+                for (let i = 0; i < time.length; i++) {
+                    const fechaStr = time[i];
+                    const esHoy = fechaStr === hoyChile;
+                    
+                    // Formatear fecha para mostrar bonito
+                    const opcionesFecha = { 
+                        timeZone: 'America/Santiago',
+                        weekday: 'long', 
+                        year: 'numeric', 
+                        month: 'long', 
+                        day: 'numeric' 
+                    };
+                    const fechaFormateada = new Date(fechaStr + 'T12:00:00').toLocaleDateString('es-ES', opcionesFecha);
+                    const diaSemana = new Date(fechaStr + 'T12:00:00').toLocaleDateString('es-ES', { timeZone: 'America/Santiago', weekday: 'long' });
+                    
+                    diasPronostico.push({
+                        fecha: fechaStr,
+                        fecha_formateada: fechaFormateada,
+                        dia_semana: diaSemana,
+                        es_hoy: esHoy,
+                        clima: traducirCodigoClima(weathercode[i]),
+                        codigo_clima: weathercode[i],  // Guardamos código para emojis
+                        temperatura: {
+                            min: `${temperature_2m_min[i]}°C`,
+                            max: `${temperature_2m_max[i]}°C`,
+                            min_valor: temperature_2m_min[i],
+                            max_valor: temperature_2m_max[i]
+                        },
+                        precipitacion: {
+                            valor: precipitation_sum[i],
+                            texto: `${precipitation_sum[i]} mm`
+                        },
+                        viento: `${windspeed_10m_max[i]} km/h`
+                    });
+                }
+                
+                // Retornar objeto completo con todos los datos
+                return {
+                    ciudad: ubicacionCompleta,
+                    coordenadas: { latitud: latitude, longitud: longitude },
+                    zona_horaria: 'America/Santiago (Chile)',
+                    fecha_actual_chile: hoyChile,
+                    pronostico: diasPronostico,
+                    hora_consulta: new Date().toLocaleString('es-ES', { timeZone: 'America/Santiago' })
+                };
+                
+            } catch (error) {
+                console.error('Error:', error.message);
+                throw new Error(`No se pudo obtener el pronóstico: ${error.message}`);
+            }
+        }
+        
+        /**
+         * ============================================================
+         * FUNCIÓN 6: Renderizar resultados en el DOM (HTML)
+         * ============================================================
+         * Esta función toma los datos del pronóstico y los muestra
+         * visualmente en la pantalla con HTML/CSS
+         * @param {Object} data - Datos del pronóstico
+         */
+        function renderizarPronostico(data) {
+            const container = document.getElementById('resultsContainer');
+            
+            // Construir HTML para la información de la ciudad
+            const cityInfoHTML = `
+                <div class="city-info">
+                    <div class="city-name">📍 ${data.ciudad}</div>
+                    <div class="city-details">
+                        <span>🕐 ${data.zona_horaria}</span>
+                        <span>📅 Fecha actual: ${data.fecha_actual_chile}</span>
+                        <span>🕒 Consulta: ${data.hora_consulta}</span>
+                    </div>
+                </div>
+            `;
+            
+            // Construir HTML para cada día del pronóstico
+            let forecastHTML = `<div class="forecast-grid">`;
+            
+            data.pronostico.forEach((dia) => {
+                const hoyHTML = dia.es_hoy ? '<div class="today-badge">🔴 HOY</div>' : '';
+                const emojiClima = obtenerEmojiClima(dia.codigo_clima);
+                const consejo = obtenerConsejo(dia);
+                
+                forecastHTML += `
+                    <div class="forecast-card">
+                        ${hoyHTML}
+                        <div class="day-name">${dia.dia_semana.charAt(0).toUpperCase() + dia.dia_semana.slice(1)}</div>
+                        <div class="date">${dia.fecha_formateada}</div>
+                        
+                        <div class="temp-range">
+                            <span class="temp-max">${dia.temperatura.max}</span>
+                            <span class="temp-min">${dia.temperatura.min}</span>
+                        </div>
+                        
+                        <div class="weather-desc">
+                            <span class="weather-emoji">${emojiClima}</span>
+                            <span>${dia.clima}</span>
+                        </div>
+                        
+                        <div class="weather-stats">
+                            <div class="stat">
+                                <div class="stat-label">💧 Precipitación</div>
+                                <div class="stat-value">${dia.precipitacion.texto}</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-label">💨 Viento</div>
+                                <div class="stat-value">${dia.viento}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="tips">
+                            💡 ${consejo}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            forecastHTML += `</div>`;
+            
+            // Unir todo y mostrar en el contenedor
+            container.innerHTML = cityInfoHTML + forecastHTML;
+        }
+        
+        /**
+         * ============================================================
+         * FUNCIÓN 7: Mostrar indicador de carga
+         * ============================================================
+         * Muestra un spinner animado mientras se cargan los datos
+         */
+        function mostrarLoading() {
+            const container = document.getElementById('resultsContainer');
+            container.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>🌤️ Obteniendo pronóstico del clima...</p>
+                    <p style="font-size: 0.8rem; margin-top: 10px;">Consultando API de Open-Meteo</p>
+                </div>
+            `;
+        }
+        
+        /**
+         * ============================================================
+         * FUNCIÓN 8: Mostrar mensaje de error
+         * ============================================================
+         * @param {string} mensaje - Texto del error a mostrar
+         */
+        function mostrarError(mensaje) {
+            const container = document.getElementById('resultsContainer');
+            container.innerHTML = `
+                <div class="error-message">
+                    ❌ ${mensaje}
+                    <br><br>
+                    <small>💡 Sugerencias: Verifica el nombre de la ciudad o intenta con otra.</small>
+                </div>
+            `;
+        }
+        
+        /**
+         * ============================================================
+         * FUNCIÓN 9: Función principal que orquesta la búsqueda
+         * ============================================================
+         * Esta función es llamada cuando el usuario hace clic en buscar
+         */
+        async function buscarPronostico() {
+            // Obtener el valor del input
+            const cityInput = document.getElementById('cityInput');
+            const ciudad = cityInput.value;
+            
+            // Validar que no esté vacío
+            if (!ciudad.trim()) {
+                mostrarError('Por favor, ingresa el nombre de una ciudad');
+                return;
+            }
+            
+            // Mostrar animación de carga
+            mostrarLoading();
+            
+            try {
+                // Llamar a la API para obtener el pronóstico
+                const data = await obtenerPronosticoCincoDias(ciudad);
+                // Renderizar los resultados en pantalla
+                renderizarPronostico(data);
+            } catch (error) {
+                // Mostrar error si algo falló
+                mostrarError(error.message);
+            }
+        }
+        
+        /**
+         * ============================================================
+         * CONFIGURACIÓN DE EVENTOS (Listeners)
+         * ============================================================
+         * Estos eventos permiten que la aplicación responda a las
+         * acciones del usuario
+         */
+        
+        // Evento para el botón de búsqueda
+        const searchBtn = document.getElementById('searchBtn');
+        searchBtn.addEventListener('click', buscarPronostico);
+        
+        // Evento para presionar "Enter" en el input
+        const cityInput = document.getElementById('cityInput');
+        cityInput.addEventListener('keypress', (event) => {
+            if (event.key === 'Enter') {
+                buscarPronostico();
+            }
+        });
+        
+        /**
+         * ============================================================
+         * CARGA INICIAL
+         * ============================================================
+         * Al cargar la página, mostramos automáticamente el pronóstico
+         * de Santiago como ejemplo
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            buscarPronostico();
+        });
+    </script>
+</body>
+</html>
